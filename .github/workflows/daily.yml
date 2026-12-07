@@ -1,0 +1,42 @@
+name: Vérification quotidienne StreamBoxd
+
+on:
+  schedule:
+    # S'exécute tous les jours à 08:00 UTC (09:00 heure de Paris)
+    - cron: '0 8 * * *'
+  # Permet de lancer un test manuel en un clic
+  workflow_dispatch:
+
+jobs:
+  check-movies:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer les fichiers
+        uses: actions/checkout@v4
+
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Installer la bibliothèque requests
+        run: pip install requests
+
+      - name: Lancer la vérification des films
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          COUNTRY_CODE: FR
+          SMTP_SERVER: smtp.gmail.com
+          SMTP_PORT: 465
+          EMAIL_SENDER: ${{ secrets.EMAIL_SENDER }}
+          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
+          EMAIL_RECEIVER: ${{ secrets.EMAIL_SENDER }}
+        run: python check_streaming.py
+
+      - name: Sauvegarder l'historique des films notifiés
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add notified_movies.json || true
+          git commit -m "Mise à jour historique" || exit 0
+          git push
