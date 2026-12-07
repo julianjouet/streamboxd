@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StreamBoxd — Watchlist Letterboxd & Streaming SVOD France</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        lb: {
+                            bg: '#14181c',
+                            surface: '#1f252c',
+                            surfaceHover: '#283039',
+                            border: '#2c3440',
+                            text: '#9ab',
+                            textLight: '#d8e0e8',
+                            green: '#00e054',
+                            orange: '#ff8000',
+                            blue: '#40bcf4'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #14181c;
+            color: #9ab;
+            overflow-x: hidden;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #14181c;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2c3440;
+            border-radius: 9999px;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .movie-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .movie-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.75);
+            border-color: #445566;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-lb-green selection:text-lb-bg">
+
+    <!-- ==================== BARRE DE NAVIGATION SUPÉRIEURE ==================== -->
+    <header class="sticky top-0 z-40 bg-[#14181c]/95 backdrop-blur-md border-b border-lb-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            
+            <!-- Logo StreamBoxd -->
+            <div class="flex items-center gap-3">
+                <div class="flex items-center -space-x-1" aria-hidden="true">
+                    <span class="w-3.5 h-3.5 rounded-full bg-lb-orange inline-block"></span>
+                    <span class="w-3.5 h-3.5 rounded-full bg-lb-green inline-block"></span>
+                    <span class="w-3.5 h-3.5 rounded-full bg-lb-blue inline-block"></span>
+                </div>
+                <span class="text-white font-extrabold text-xl tracking-tight">Stream<span class="text-lb-green">Boxd</span></span>
+                <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-lb-surface text-lb-textLight border border-lb-border">
+                    <span class="w-1.5 h-1.5 rounded-full bg-lb-green"></span>
+                    France • SVOD uniquement (Hors VOD & MUBI)
+                </span>
+            </div>
+
+            <!-- Actions principales -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="openConfigModal()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-lb-green hover:bg-emerald-400 text-lb-bg transition flex items-center gap-2 shadow-sm cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    <span>Configurer TMDB & Watchlist</span>
+                    <span id="header-api-dot" class="w-2 h-2 rounded-full bg-lb-bg/50"></span>
+                </button>
+
+                <button onclick="runLiveTMDBCheck()" id="btn-refresh-live" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-lb-surface hover:bg-lb-surfaceHover text-white border border-lb-border transition flex items-center gap-1.5 cursor-pointer" title="Lancer ou relancer la vérification sur TMDB France">
+                    <svg class="w-4 h-4 text-lb-blue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                    <span class="hidden md:inline">Actualiser TMDB</span>
+                </button>
+
+                <button onclick="exportNotifiedJson()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-lb-surface hover:bg-lb-surfaceHover text-lb-textLight border border-lb-border transition flex items-center gap-1.5 cursor-pointer" title="Télécharger notified_movies.json">
+                    <svg class="w-4 h-4 text-lb-green" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                    <span class="hidden sm:inline">notified_movies.json</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== BARRE DE PROGRESSION ANALYSE EN DIRECT ==================== -->
+    <div id="progress-container" class="hidden bg-lb-surface border-b border-lb-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+            <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="text-white font-semibold flex items-center gap-2">
+                    <svg class="w-4 h-4 animate-spin text-lb-green" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+                    <span id="progress-label">Interrogation de TMDB France...</span>
+                </span>
+                <span id="progress-counter" class="text-lb-green font-bold">0 / 0</span>
+            </div>
+            <div class="w-full h-2 bg-lb-bg rounded-full overflow-hidden">
+                <div id="progress-bar" class="h-full bg-lb-green transition-all duration-150 rounded-full" style="width: 0%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== CONTENU PRINCIPAL ==================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Carte résumé & compteurs -->
+        <section class="bg-lb-surface border border-lb-border rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="source-badge" class="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-lb-blue/15 text-lb-blue border border-lb-blue/30">
+                        Mode Démonstration
+                    </span>
+                    <span id="source-info" class="text-xs text-lb-textLight">
+                        10 films d'exemple • Clique sur « Configurer TMDB & Watchlist » pour charger ton fichier CSV
+                    </span>
+                </div>
+                <p class="text-xs text-lb-text">
+                    Plateformes surveillées en France : <span class="text-lb-textLight">Netflix, Prime Video, Canal+, Disney+, Max, Arte, France TV, Paramount+, Apple TV+, Ciné+ OCS</span>.
+                </p>
+            </div>
+
+            <!-- Compteurs statistiques -->
+            <div class="grid grid-cols-3 gap-2.5 shrink-0">
+                <div class="bg-lb-bg border border-lb-border rounded-xl px-4 py-2 text-center">
+                    <div class="text-[11px] text-lb-text">Total liste</div>
+                    <div id="stat-total" class="text-lg font-extrabold text-white">0</div>
+                </div>
+                <div class="bg-lb-bg border border-lb-border rounded-xl px-4 py-2 text-center">
+                    <div class="text-[11px] text-lb-text">Dispo SVOD</div>
+                    <div id="stat-available" class="text-lg font-extrabold text-lb-green">0</div>
+                </div>
+                <div class="bg-lb-bg border border-lb-border rounded-xl px-4 py-2 text-center">
+                    <div class="text-[11px] text-lb-text">En attente</div>
+                    <div id="stat-unavailable" class="text-lg font-extrabold text-lb-orange">0</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Barre d'onglets de statut, recherche et tri -->
+        <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                <button onclick="setStatusFilter('all')" id="tab-all" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-lb-bg transition whitespace-nowrap cursor-pointer">
+                    Tous les films
+                </button>
+                <button onclick="setStatusFilter('available')" id="tab-available" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-lb-surface text-lb-textLight border border-lb-border hover:text-white transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer">
+                    <span class="w-2 h-2 rounded-full bg-lb-green"></span>
+                    <span>Disponibles en SVOD</span>
+                </button>
+                <button onclick="setStatusFilter('unavailable')" id="tab-unavailable" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-lb-surface text-lb-textLight border border-lb-border hover:text-white transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer">
+                    <span class="w-2 h-2 rounded-full bg-lb-orange"></span>
+                    <span>Indisponibles (en attente)</span>
+                </button>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <div class="relative flex-1 sm:w-64">
+                    <svg class="w-4 h-4 text-lb-text absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <input type="text" id="search-input" oninput="renderMovies()" placeholder="Rechercher un titre..." class="w-full bg-lb-surface border border-lb-border rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-white placeholder-lb-text/60 focus:outline-none focus:border-lb-green transition">
+                </div>
+
+                <select id="sort-select" onchange="renderMovies()" class="bg-lb-surface border border-lb-border rounded-xl px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-lb-green cursor-pointer">
+                    <option value="default">Tri : Ordre de la liste</option>
+                    <option value="available_first">Tri : Disponibles en premier</option>
+                    <option value="year_desc">Tri : Année décroissante</option>
+                    <option value="rating_desc">Tri : Note TMDB</option>
+                    <option value="title">Tri : Alphabétique (A-Z)</option>
+                </select>
+            </div>
+        </section>
+
+        <!-- Filtres par plateforme française (10 plateformes autorisées, sans MUBI) -->
+        <section class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="platform-pills-container">
+            <!-- Généré dynamiquement par JS -->
+        </section>
+
+        <!-- Grille des films -->
+        <section id="movies-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
+            <!-- Généré dynamiquement par JS -->
+        </section>
+
+        <!-- État vide si aucun résultat -->
+        <div id="empty-state" class="hidden bg-lb-surface border border-lb-border rounded-2xl p-10 text-center space-y-3">
+            <div class="text-white font-bold text-base">Aucun film ne correspond à ces filtres</div>
+            <p class="text-xs sm:text-sm text-lb-text max-w-md mx-auto">
+                Essaie de sélectionner « Toutes les plateformes » ou de réinitialiser ta recherche.
+            </p>
+            <button onclick="resetAllFilters()" class="px-4 py-2 rounded-xl text-xs font-bold bg-lb-green text-lb-bg hover:bg-emerald-400 transition cursor-pointer">
+                Réinitialiser les filtres
+            </button>
+        </div>
+
+    </main>
+
+    <!-- ==================== MODALE : CONFIGURER TMDB & WATCHLIST ==================== -->
+    <div id="config-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4" onclick="if(event.target === this) closeConfigModal()">
+        <div class="bg-lb-surface border border-lb-border rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-lb-border pb-3">
+                <h2 class="text-lg font-extrabold text-white">Configurer TMDB & Watchlist</h2>
+                <button onclick="closeConfigModal()" class="text-lb-text hover:text-white p-1 cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Étape 1 : Clé API TMDB -->
+            <div class="space-y-2">
+                <label for="input-tmdb-key" class="block text-xs font-bold uppercase tracking-wider text-lb-textLight">
+                    1. Clé API TMDB (v3 auth)
+                </label>
+                <div class="flex gap-2">
+                    <input type="text" id="input-tmdb-key" placeholder="Colle ta clé API TMDB ici..." class="flex-1 bg-lb-bg border border-lb-border rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-lb-text/50 focus:outline-none focus:border-lb-green">
+                    <button onclick="saveAndTestTmdbKey()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-lb-blue text-lb-bg hover:bg-sky-300 transition whitespace-nowrap cursor-pointer">
+                        Enregistrer
+                    </button>
+                </div>
+                <p id="tmdb-key-feedback" class="text-xs text-lb-text">
+                    Stockée uniquement dans ton navigateur (localStorage). Indispensable pour vérifier les plateformes en France.
+                </p>
+            </div>
+
+            <!-- Étape 2 : Fichier watchlist.csv -->
+            <div class="space-y-2 pt-2 border-t border-lb-border">
+                <label class="block text-xs font-bold uppercase tracking-wider text-lb-textLight">
+                    2. Importer ta Watchlist Letterboxd (watchlist.csv)
+                </label>
+                <label class="flex flex-col items-center justify-center border-2 border-dashed border-lb-border hover:border-lb-green rounded-xl p-5 bg-lb-bg/60 cursor-pointer transition text-center space-y-1.5">
+                    <svg class="w-7 h-7 text-lb-green" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                    <span class="text-xs sm:text-sm font-bold text-white">Clique ici pour choisir ton fichier watchlist.csv</span>
+                    <span class="text-[11px] text-lb-text">Exporté depuis Letterboxd > Settings > Import & Export</span>
+                    <input type="file" id="modal-csv-input" accept=".csv" class="hidden" onchange="handleCSVFile(event)">
+                </label>
+            </div>
+
+            <!-- Pied de modale -->
+            <div class="flex items-center justify-between pt-2 border-t border-lb-border">
+                <button onclick="restoreDemoMovies()" class="text-xs font-semibold text-lb-text hover:text-white underline cursor-pointer">
+                    Revenir aux 10 films de démo
+                </button>
+                <button onclick="closeConfigModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-lb-bg hover:bg-lb-surfaceHover text-white border border-lb-border transition cursor-pointer">
+                    Fermer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE : FICHE DÉTAILLÉE D'UN FILM ==================== -->
+    <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4" onclick="if(event.target === this) closeDetailModal()">
+        <div class="bg-lb-surface border border-lb-border rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl">
+            <div class="flex flex-col sm:flex-row">
+                <div id="detail-poster" class="sm:w-52 shrink-0 bg-lb-bg"></div>
+                <div class="p-6 flex-1 flex flex-col justify-between space-y-4">
+                    <div class="space-y-3">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <h3 id="detail-title" class="text-xl font-extrabold text-white leading-tight">Titre</h3>
+                                <p id="detail-meta" class="text-xs text-lb-text mt-1">Année • Note</p>
+                            </div>
+                            <button onclick="closeDetailModal()" class="text-lb-text hover:text-white p-1 cursor-pointer">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
+                        </div>
+                        <p id="detail-overview" class="text-xs sm:text-sm text-lb-textLight leading-relaxed max-h-40 overflow-y-auto pr-1"></p>
+                        <div id="detail-providers"></div>
+                    </div>
+                    <div id="detail-links" class="pt-3 border-t border-lb-border flex flex-wrap gap-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== ZONE DE NOTIFICATIONS (TOASTS) ==================== -->
+    <div id="toast-box" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- ==================== SCRIPT APPLICATIF AUTONOME ==================== -->
+    <script>
+        // 1. LISTE STRICTE DES 10 PLATEFORMES FRANÇAISES AUTORISÉES (EXCLUSION TOTALE DE MUBI ET DE LA VOD)
+        const ALLOWED_PLATFORMS = [
+            { id: 'Netflix', label: 'Netflix', color: '#E50914', aliases: ['Netflix', 'Netflix basic with Ads'] },
+            { id: 'Amazon Prime Video', label: 'Prime Video', color: '#00A8E1', aliases: ['Amazon Prime Video'] },
+            { id: 'Canal+', label: 'Canal+', color: '#111111', border: '#555555', aliases: ['Canal+', 'Canal+ Séries'] },
+            { id: 'Disney Plus', label: 'Disney+', color: '#113CCF', aliases: ['Disney Plus'] },
+            { id: 'Max', label: 'Max', color: '#002BE7', aliases: ['Max', 'Max Amazon Channel'] },
+            { id: 'Arte', label: 'Arte', color: '#FA481C', aliases: ['Arte'] },
+            { id: 'France TV', label: 'France TV', color: '#002395', aliases: ['France TV'] },
+            { id: 'Paramount Plus', label: 'Paramount+', color: '#0064FF', aliases: ['Paramount Plus', 'Paramount+ Amazon Channel'] },
+            { id: 'Apple TV Plus', label: 'Apple TV+', color: '#2c2c2e', border: '#555555', aliases: ['Apple TV Plus', 'Apple TV+'] },
+            { id: 'Ciné+ OCS', label: 'Ciné+ OCS', color: '#E6007E', aliases: ['Ciné+ OCS', 'OCS Amazon Channel', 'Ciné+ OCS Amazon Channel'] }
+        ];
+
+        const COVER_GRADIENTS = [
+            'from-slate-800 via-zinc-900 to-neutral-950',
+            'from-emerald-950 via-teal-950 to-slate-950',
+            'from-indigo-950 via-slate-900 to-zinc-950',
+            'from-amber-950 via-stone-900 to-neutral-950',
+            'from-sky-950 via-slate-900 to-zinc-950'
+        ];
+
+        // 2. FILMS DE DÉMONSTRATION (SANS MUBI)
+        const DEMO_MOVIES = [
+            {
+                id: 'demo-1',
+                title: "Anatomie d'une chute",
+                year: 2023,
+                rating: 7.7,
+                overview: "Sandra, Samuel et leur fils malvoyant de 11 ans vivent isolés à la montagne. Un jour, Samuel est retrouvé mort au pied de leur chalet. Une enquête pour mort suspecte est ouverte.",
+                platforms: ['Canal+'],
+                posterUrl: 'https://image.tmdb.org/t/p/w500/kQs6keheMwCxJxrzV83VUwFtHkB.jpg',
+                gradient: COVER_GRADIENTS[0]
+            },
+            {
+                id: 'demo-2',
+                title: "Dune : Deuxième Partie",
+                year: 2024,
+                rating: 8.2,
+                overview: "Paul Atreides s'unit à Chani et aux Fremen pour mener la révolte contre ceux qui ont détruit sa famille, tout en cherchant à empêcher un terrible futur.",
+                platforms: ['Canal+', 'Max'],
+                posterUrl: 'https://image.tmdb.org/t/p/w500/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg',
+                gradient: COVER_GRADIENTS[3]
+            },
+            {
+                id: 'demo-3',
+                title: "Pauvres Créatures",
+                year: 2023,
+                rating: 7.8,
+                overview: "Bella est une jeune femme ramenée à la vie par le brillant et peu orthodoxe Dr Godwin Baxter. Avide de découvrir le monde, elle s'enfuit à travers les continents.",
+                platforms: ['Disney Plus'],
+                posterUrl: 'https://image.tmdb.org/t/p/w500/kCGlIMHnOm8JPXq3rXM6c5wMxcT.jpg',
+                gradient: COVER_GRADIENTS[1]
+            },
+            {
+                id: 'demo-4',
+                title: "Past Lives",
+                year: 2023,
+                rating: 7.8,
+                overview: "Nora et Hae Sung, deux amis d'enfance séparés après l'émigration de la famille de Nora hors de Corée du Sud, se retrouvent à New York vingt ans plus tard.",
+                platforms: [],
+                posterUrl: 'https://image.tmdb.org/t/p/w500/k3waqVXSnvCZWfJYNtdamTgTtTA.jpg',
+                gradient: COVER_GRADIENTS[2]
+            },
+            {
+                id: 'demo-5',
+                title: "Parasite",
+                year: 2019,
+                rating: 8.5,
+                overview: "Toute la famille de Ki-taek est au chômage et s'intéresse de près au train de vie de la richissime famille Park.",
+                platforms: ['Netflix', 'Max'],
+                posterUrl: 'https://image.tmdb.org/t/p/w500/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg',
+                gradient: COVER_GRADIENTS[1]
+            },
+            {
+                id: 'demo-6',
+                title: "Oppenheimer",
+                year: 2023,
+                rating: 8.1,
+                overview: "Le portrait du physicien J. Robert Oppenheimer et son rôle décisif dans le développement de la bombe atomique durant la Seconde Guerre mondiale.",
+                platforms: ['Netflix'],
+                posterUrl: 'https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg',
+                gradient: COVER_GRADIENTS[3]
+            },
+            {
+                id: 'demo-7',
+                title: "Portrait de la jeune fille en feu",
+                year: 2019,
+                rating: 8.1,
+                overview: "France, 1770. Marianne est chargée de peindre le portrait de mariage d'Héloïse, qui résiste à son destin d'épouse en refusant de poser.",
+                platforms: ['Arte'],
+                posterUrl: 'https://image.tmdb.org/t/p/w500/2LquGwEhbg3soxSCs9VNyh5VJd9.jpg',
+                gradient: COVER_GRADIENTS[4]
+            },
+            {
+                id: 'demo-8',
+                title: "Winter Break (The Holdovers)",
+                year: 2023,
+                rating: 7.7,
+                overview: "Un professeur d'histoire grincheux est contraint de rester sur le campus pendant les vacances de Noël pour surveiller les élèves sans foyer.",
+                platforms: [],
+                posterUrl: 'https://image.tmdb.org/t/p/w500/VHSzNBTwxV8vh7wylo7O9CLdac.jpg',
+                gradient: COVER_GRADIENTS[0]
+            },
+            {
+                id: 'demo-9',
+                title: "La Zone d'intérêt",
+                year: 2023,
+                rating: 7.3,
+                overview: "Le commandant d'Auschwitz Rudolf Höss et sa femme Hedwig s'efforcent de construire une vie de rêve pour leur famille juste à côté du camp.",
+                platforms: ['Canal+'],
+                posterUrl: 'https://image.tmdb.org/t/p/w500/hUu9zyZmDd8VZegKi1iK1Vk0RYS.jpg',
+                gradient: COVER_GRADIENTS[1]
+            },
+            {
+                id: 'demo-10',
+                title: "Mission : Impossible - Dead Reckoning",
+                year: 2023,
+                rating: 7.6,
+                overview: "Ethan Hunt et son équipe de l'IMF se lancent dans leur mission la plus périlleuse : traquer une nouvelle arme terrifiante avant qu'elle ne tombe entre de mauvaises mains.",
+                platforms: ['Paramount Plus', 'Canal+'],
+                posterUrl: 'https://image.tmdb.org/t/p/w500/NNxYkU70HPurnNCSiCjYAmacwm.jpg',
+                gradient: COVER_GRADIENTS[4]
+            }
+        ];
+
+        // 3. ÉTAT GLOBAL DE L'APPLICATION
+        const appState = {
+            movies: [],
+            statusFilter: 'all',
+            platformFilter: 'ALL',
+            tmdbKey: '',
+            isDemo: true,
+            sourceName: 'Mode Démonstration'
+        };
+
+        // 4. DÉMARRAGE SÉCURISÉ
+        window.addEventListener('DOMContentLoaded', async () => {
+            try {
+                const savedKey = localStorage.getItem('streamboxd_tmdb_key') || '';
+                appState.tmdbKey = savedKey;
+                updateApiIndicator();
+            } catch (e) {
+                // Ignore si localStorage est restreint dans l'iframe
+            }
+
+            // Charge immédiatement les données de démo pour un affichage instantané
+            appState.movies = JSON.parse(JSON.stringify(DEMO_MOVIES));
+            renderEverything();
+
+            // Tente silencieusement de charger ./watchlist.csv si hébergé sur GitHub Pages
+            await tryAutoLoadGitHubCSV();
+        });
+
+        async function tryAutoLoadGitHubCSV() {
+            try {
+                if (window.location.protocol === 'file:') return;
+                const response = await fetch('./watchlist.csv', { cache: 'no-store' });
+                if (!response.ok) return;
+                const csvText = await response.text();
+                const parsed = parseCSV(csvText);
+                if (parsed.length > 0) {
+                    appState.isDemo = false;
+                    appState.sourceName = 'watchlist.csv (GitHub)';
+                    if (appState.tmdbKey) {
+                        await analyzeWithTMDB(parsed, 'watchlist.csv (GitHub)');
+                    } else {
+                        appState.movies = parsed.map((m, i) => ({
+                            id: `csv-${i}`,
+                            title: m.title,
+                            year: m.year,
+                            rating: null,
+                            overview: 'Renseigne ta clé API TMDB dans « Configurer TMDB & Watchlist » pour vérifier la disponibilité en France.',
+                            letterboxdUri: m.uri,
+                            platforms: [],
+                            posterUrl: null,
+                            gradient: COVER_GRADIENTS[i % COVER_GRADIENTS.length]
+                        }));
+                        updateSourceBanner('watchlist.csv (GitHub)', `${parsed.length} films chargés • Ajoute ta clé API TMDB pour l'analyse en direct`, false);
+                        renderEverything();
+                    }
+                }
+            } catch (err) {
+                // Silencieux si absent ou bloqué par CORS/iframe
+            }
+        }
+
+        // 5. GESTION DE LA MODALE DE CONFIGURATION
+        function openConfigModal() {
+            document.getElementById('input-tmdb-key').value = appState.tmdbKey;
+            const modal = document.getElementById('config-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfigModal() {
+            const modal = document.getElementById('config-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function updateApiIndicator() {
+            const dot = document.getElementById('header-api-dot');
+            if (appState.tmdbKey) {
+                dot.className = 'w-2 h-2 rounded-full bg-lb-bg';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-red-700';
+            }
+        }
+
+        async function saveAndTestTmdbKey() {
+            const keyInput = document.getElementById('input-tmdb-key').value.trim();
+            const feedback = document.getElementById('tmdb-key-feedback');
+
+            if (!keyInput) {
+                feedback.innerHTML = '<span class="text-lb-orange font-semibold">Veuillez coller une clé API TMDB valide.</span>';
+                return;
+            }
+
+            feedback.innerHTML = '<span class="text-lb-blue font-semibold">Vérification de la clé auprès de TMDB...</span>';
+
+            try {
+                const testRes = await fetch(`https://api.themoviedb.org/3/configuration?api_key=${encodeURIComponent(keyInput)}`);
+                if (!testRes.ok) {
+                    feedback.innerHTML = '<span class="text-red-400 font-semibold">Clé API refusée par TMDB (Erreur ' + testRes.status + '). Vérifie ta clé v3.</span>';
+                    return;
+                }
+
+                appState.tmdbKey = keyInput;
+                try {
+                    localStorage.setItem('streamboxd_tmdb_key', keyInput);
+                } catch (e) {}
+
+                updateApiIndicator();
+                feedback.innerHTML = '<span class="text-lb-green font-semibold">Clé API TMDB validée et enregistrée !</span>';
+                showToast('Clé API TMDB validée !', 'success');
+
+                // Relance automatiquement l'analyse sur les films actuellement chargés
+                const listToAnalyze = appState.movies.map(m => ({
+                    title: m.title,
+                    year: m.year,
+                    uri: m.letterboxdUri || ''
+                }));
+                closeConfigModal();
+                await analyzeWithTMDB(listToAnalyze, appState.isDemo ? 'Démo connectée à TMDB France' : appState.sourceName);
+            } catch (err) {
+                feedback.innerHTML = '<span class="text-red-400 font-semibold">Impossible de contacter TMDB (vérifie ta connexion internet).</span>';
+            }
+        }
+
+        // 6. LECTURE DU FICHIER WATCHLIST.CSV LETTERBOXD
+        function handleCSVFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                const text = e.target.result;
+                const parsed = parseCSV(text);
+
+                if (parsed.length === 0) {
+                    showToast("Aucun film trouvé. Vérifie que c'est bien le fichier watchlist.csv de Letterboxd.", 'error');
+                    return;
+                }
+
+                appState.isDemo = false;
+                appState.sourceName = file.name;
+
+                if (!appState.tmdbKey) {
+                    appState.movies = parsed.map((m, i) => ({
+                        id: `csv-${i}`,
+                        title: m.title,
+                        year: m.year,
+                        rating: null,
+                        overview: 'Ajoute ta clé API TMDB pour afficher le synopsis, l’affiche et les plateformes SVOD en France.',
+                        letterboxdUri: m.uri,
+                        platforms: [],
+                        posterUrl: null,
+                        gradient: COVER_GRADIENTS[i % COVER_GRADIENTS.length]
+                    }));
+                    updateSourceBanner(file.name, `${parsed.length} films importés • Entre ta clé API TMDB ci-dessus pour lancer la détection`, false);
+                    renderEverything();
+                    showToast(`${parsed.length} films importés ! Entre ta clé API TMDB pour voir où ils sont disponibles.`, 'info');
+                } else {
+                    closeConfigModal();
+                    await analyzeWithTMDB(parsed, file.name);
+                }
+            };
+            reader.readAsText(file, 'UTF-8');
+            event.target.value = '';
+        }
+
+        function parseCSV(csvText) {
+            const lines = csvText.split(/\r?\n/).filter(l => l.trim().length > 0);
+            if (lines.length < 2) return [];
+
+            const splitLine = (line) => {
+                const cols = [];
+                let cur = '';
+                let inQuotes = false;
+                for (let i = 0; i < line.length; i++) {
+                    const ch = line[i];
+                    if (ch === '"') {
+                        inQuotes = !inQuotes;
+                    } else if (ch === ',' && !inQuotes) {
+                        cols.push(cur.trim());
+                        cur = '';
+                    } else {
+                        cur += ch;
+                    }
+                }
+                cols.push(cur.trim());
+                return cols;
+            };
+
+            const headers = splitLine(lines[0]).map(h => h.toLowerCase());
+            const nameIdx = headers.indexOf('name');
+            const yearIdx = headers.indexOf('year');
+            const uriIdx = headers.indexOf('letterboxd uri');
+
+            if (nameIdx === -1) return [];
+
+            const items = [];
+            for (let i = 1; i < lines.length; i++) {
+                const cols = splitLine(lines[i]);
+                const title = cols[nameIdx];
+                if (!title) continue;
+                const year = yearIdx !== -1 && cols[yearIdx] ? parseInt(cols[yearIdx], 10) : '';
+                const uri = uriIdx !== -1 ? cols[uriIdx] : '';
+                items.push({ title, year, uri });
+            }
+            return items;
+        }
+
+        // 7. ANALYSE EN DIRECT VIA L'API TMDB (FRANCE, FLATRATE UNIQUEMENT, HORS MUBI)
+        async function runLiveTMDBCheck() {
+            if (!appState.tmdbKey) {
+                openConfigModal();
+                showToast('Renseigne d’abord ta clé API TMDB v3.', 'info');
+                return;
+            }
+            const rawList = appState.movies.map(m => ({
+                title: m.title,
+                year: m.year,
+                uri: m.letterboxdUri || ''
+            }));
+            await analyzeWithTMDB(rawList, appState.isDemo ? 'Liste Démo (TMDB France en direct)' : appState.sourceName);
+        }
+
+        async function analyzeWithTMDB(rawMovies, label) {
+            const container = document.getElementById('progress-container');
+            const pLabel = document.getElementById('progress-label');
+            const pCounter = document.getElementById('progress-counter');
+            const pBar = document.getElementById('progress-bar');
+
+            container.classList.remove('hidden');
+            const results = [];
+            const total = rawMovies.length;
+
+            for (let i = 0; i < total; i++) {
+                const item = rawMovies[i];
+                pLabel.textContent = `Vérification SVOD France : ${item.title}${item.year ? ' (' + item.year + ')' : ''}...`;
+                pCounter.textContent = `${i + 1} / ${total}`;
+                pBar.style.width = `${Math.round(((i + 1) / total) * 100)}%`;
+
+                try {
+                    const searchUrl = new URL('https://api.themoviedb.org/3/search/movie');
+                    searchUrl.searchParams.set('api_key', appState.tmdbKey);
+                    searchUrl.searchParams.set('query', item.title);
+                    searchUrl.searchParams.set('language', 'fr-FR');
+                    if (item.year) searchUrl.searchParams.set('year', item.year);
+
+                    const searchRes = await fetch(searchUrl.toString());
+                    if (searchRes.status === 401) {
+                        container.classList.add('hidden');
+                        showToast('Clé API TMDB invalide.', 'error');
+                        return;
+                    }
+
+                    const searchData = await searchRes.json();
+                    const hit = searchData.results && searchData.results[0];
+
+                    let platforms = [];
+                    let posterUrl = null;
+                    let rating = null;
+                    let overview = '';
+                    let title = item.title;
+                    let tmdbId = null;
+
+                    if (hit) {
+                        tmdbId = hit.id;
+                        title = hit.title || item.title;
+                        rating = hit.vote_average ? Math.round(hit.vote_average * 10) / 10 : null;
+                        overview = hit.overview || '';
+                        if (hit.poster_path) {
+                            posterUrl = `https://image.tmdb.org/t/p/w500${hit.poster_path}`;
+                        }
+
+                        const provRes = await fetch(`https://api.themoviedb.org/3/movie/${hit.id}/watch/providers?api_key=${encodeURIComponent(appState.tmdbKey)}`);
+                        const provData = await provRes.json();
+                        const fr = (provData.results && provData.results.FR) ? provData.results.FR : {};
+                        const flatrate = fr.flatrate || [];
+
+                        // Filtre strictement sur ALLOWED_PLATFORMS (sans MUBI ni VOD)
+                        const foundSet = new Set();
+                        flatrate.forEach(provider => {
+                            const matchPlat = ALLOWED_PLATFORMS.find(ap => ap.aliases.includes(provider.provider_name));
+                            if (matchPlat) {
+                                foundSet.add(matchPlat.id);
+                            }
+                        });
+                        platforms = Array.from(foundSet);
+                    }
+
+                    results.push({
+                        id: `movie-${i}-${Date.now()}`,
+                        tmdbId,
+                        title,
+                        year: item.year || (hit && hit.release_date ? parseInt(hit.release_date.slice(0, 4), 10) : ''),
+                        rating,
+                        overview,
+                        letterboxdUri: item.uri || '',
+                        platforms,
+                        posterUrl,
+                        gradient: COVER_GRADIENTS[i % COVER_GRADIENTS.length]
+                    });
+                } catch (e) {
+                    results.push({
+                        id: `movie-${i}-${Date.now()}`,
+                        title: item.title,
+                        year: item.year,
+                        rating: null,
+                        overview: '',
+                        letterboxdUri: item.uri || '',
+                        platforms: [],
+                        posterUrl: null,
+                        gradient: COVER_GRADIENTS[i % COVER_GRADIENTS.length]
+                    });
+                }
+            }
+
+            container.classList.add('hidden');
+            appState.movies = results;
+            const availCount = results.filter(m => m.platforms.length > 0).length;
+            updateSourceBanner(label, `${results.length} films vérifiés sur TMDB France • ${availCount} disponibles en SVOD`, true);
+            renderEverything();
+            showToast(`Terminé : ${availCount} film(s) disponible(s) en abonnement en France !`, 'success');
+        }
+
+        function restoreDemoMovies() {
+            appState.isDemo = true;
+            appState.sourceName = 'Mode Démonstration';
+            appState.movies = JSON.parse(JSON.stringify(DEMO_MOVIES));
+            updateSourceBanner('Mode Démonstration', "10 films d'exemple • Plateformes SVOD France (hors MUBI et VOD)", false);
+            closeConfigModal();
+            renderEverything();
+            showToast('Liste de démonstration rechargée.', 'info');
+        }
+
+        function updateSourceBanner(badgeText, infoText, isLive) {
+            const badge = document.getElementById('source-badge');
+            badge.textContent = badgeText;
+            badge.className = isLive
+                ? 'px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-lb-green/15 text-lb-green border border-lb-green/30'
+                : 'px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-lb-blue/15 text-lb-blue border border-lb-blue/30';
+            document.getElementById('source-info').textContent = infoText;
+        }
+
+        // 8. FILTRES & RENDU VISUEL
+        function setStatusFilter(status) {
+            appState.statusFilter = status;
+            ['all', 'available', 'unavailable'].forEach(key => {
+                const el = document.getElementById(`tab-${key}`);
+                if (key === status) {
+                    el.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-lb-bg transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer';
+                } else {
+                    el.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-lb-surface text-lb-textLight border border-lb-border hover:text-white transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer';
+                }
+            });
+            renderMovies();
+        }
+
+        function setPlatformFilter(platId) {
+            appState.platformFilter = platId;
+            renderPlatformPills();
+            renderMovies();
+        }
+
+        function resetAllFilters() {
+            appState.statusFilter = 'all';
+            appState.platformFilter = 'ALL';
+            document.getElementById('search-input').value = '';
+            setStatusFilter('all');
+            renderPlatformPills();
+            renderMovies();
+        }
+
+        function renderEverything() {
+            updateCounters();
+            renderPlatformPills();
+            renderMovies();
+        }
+
+        function updateCounters() {
+            const total = appState.movies.length;
+            const avail = appState.movies.filter(m => m.platforms.length > 0).length;
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-available').textContent = avail;
+            document.getElementById('stat-unavailable').textContent = total - avail;
+        }
+
+        function renderPlatformPills() {
+            const container = document.getElementById('platform-pills-container');
+            const totalAvail = appState.movies.filter(m => m.platforms.length > 0).length;
+
+            let html = `
+                <button onclick="setPlatformFilter('ALL')" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap border transition flex items-center gap-2 cursor-pointer ${appState.platformFilter === 'ALL' ? 'bg-white text-lb-bg border-white' : 'bg-lb-surface text-lb-textLight border-lb-border hover:text-white'}">
+                    <span>Toutes les plateformes</span>
+                    <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${appState.platformFilter === 'ALL' ? 'bg-lb-bg text-white' : 'bg-lb-bg text-lb-text'}">${totalAvail}</span>
+                </button>
+            `;
+
+            ALLOWED_PLATFORMS.forEach(p => {
+                const count = appState.movies.filter(m => m.platforms.includes(p.id)).length;
+                const active = appState.platformFilter === p.id;
+                html += `
+                    <button onclick="setPlatformFilter('${p.id}')" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap border transition flex items-center gap-2 cursor-pointer ${active ? 'bg-white text-lb-bg border-white' : 'bg-lb-surface text-lb-textLight border-lb-border hover:text-white'} ${count === 0 && !active ? 'opacity-50' : ''}">
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${p.color}"></span>
+                        <span>${p.label}</span>
+                        <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${active ? 'bg-lb-bg text-white' : 'bg-lb-bg text-lb-text'}">${count}</span>
+                    </button>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function buildFallbackCover(title, year, gradient) {
+            const safeTitle = escapeHtml(title);
+            return `
+                <div class="relative h-60 bg-gradient-to-br ${gradient} p-4 flex flex-col justify-between border-b border-lb-border/60">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2 py-0.5 rounded-md bg-black/50 text-white text-xs font-bold">${year || '—'}</span>
+                        <span class="text-[10px] uppercase tracking-widest text-white/40 font-semibold">StreamBoxd</span>
+                    </div>
+                    <div class="my-auto text-center px-2">
+                        <p class="text-white/90 font-extrabold text-base leading-snug line-clamp-3">${safeTitle}</p>
+                    </div>
+                    <div class="h-1 w-10 mx-auto rounded-full bg-white/20"></div>
+                </div>
+            `;
+        }
+
+        function renderMovies() {
+            const grid = document.getElementById('movies-grid');
+            const emptyState = document.getElementById('empty-state');
+            const searchQuery = document.getElementById('search-input').value.toLowerCase().trim();
+            const sortMode = document.getElementById('sort-select').value;
+
+            let list = appState.movies.filter(m => {
+                if (searchQuery && !m.title.toLowerCase().includes(searchQuery)) return false;
+                if (appState.statusFilter === 'available' && m.platforms.length === 0) return false;
+                if (appState.statusFilter === 'unavailable' && m.platforms.length > 0) return false;
+                if (appState.platformFilter !== 'ALL' && !m.platforms.includes(appState.platformFilter)) return false;
+                return true;
+            });
+
+            if (sortMode === 'available_first') {
+                list.sort((a, b) => (b.platforms.length > 0 ? 1 : 0) - (a.platforms.length > 0 ? 1 : 0));
+            } else if (sortMode === 'year_desc') {
+                list.sort((a, b) => (b.year || 0) - (a.year || 0));
+            } else if (sortMode === 'rating_desc') {
+                list.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+            } else if (sortMode === 'title') {
+                list.sort((a, b) => a.title.localeCompare(b.title));
+            }
+
+            if (list.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            grid.innerHTML = list.map((movie, idx) => {
+                const isAvail = movie.platforms.length > 0;
+                const safeTitle = escapeHtml(movie.title);
+                const movieIndex = appState.movies.indexOf(movie);
+
+                const posterSection = movie.posterUrl
+                    ? `<div class="relative h-60 bg-lb-bg overflow-hidden border-b border-lb-border/60">
+                            <img src="${movie.posterUrl}" alt="${safeTitle}" class="w-full h-full object-cover object-center" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                            <div style="display:none" class="w-full h-full bg-gradient-to-br ${movie.gradient} p-4 flex-col justify-center items-center text-center">
+                                <span class="text-white font-bold text-sm">${safeTitle}</span>
+                            </div>
+                            <div class="absolute inset-0 bg-gradient-to-t from-[#1f252c] via-transparent to-black/35 pointer-events-none"></div>
+                            <span class="absolute top-3 left-3 px-2 py-0.5 rounded-md bg-black/75 text-white text-xs font-bold">${movie.year || '—'}</span>
+                            ${movie.rating ? `<span class="absolute top-3 right-3 px-2 py-0.5 rounded-md bg-black/75 text-lb-green text-xs font-bold">★ ${movie.rating}</span>` : ''}
+                       </div>`
+                    : buildFallbackCover(movie.title, movie.year, movie.gradient);
+
+                let footerHtml = '';
+                if (isAvail) {
+                    const badges = movie.platforms.map(pId => {
+                        const p = ALLOWED_PLATFORMS.find(ap => ap.id === pId) || { label: pId, color: '#334155' };
+                        return `<span style="background-color: ${p.color}; border-color: ${p.border || 'transparent'}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-white border shadow-sm">▶ ${p.label}</span>`;
+                    }).join('');
+
+                    footerHtml = `
+                        <div class="space-y-2">
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-lb-green">● Disponible en SVOD (FR)</div>
+                            <div class="flex flex-wrap gap-1.5">${badges}</div>
+                        </div>
+                    `;
+                } else {
+                    footerHtml = `
+                        <div class="py-1.5 px-2.5 rounded-xl bg-lb-bg/80 border border-lb-border/70 text-[11px] text-lb-text flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-lb-orange shrink-0"></span>
+                            <span>Indisponible en SVOD (FR)</span>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <article onclick="openDetailModal(${movieIndex})" class="movie-card bg-lb-surface border border-lb-border rounded-2xl overflow-hidden flex flex-col justify-between cursor-pointer">
+                        <div>
+                            ${posterSection}
+                            <div class="p-4 pb-2">
+                                <h3 class="text-white font-bold text-base leading-snug line-clamp-2 hover:text-lb-green transition" title="${safeTitle}">${safeTitle}</h3>
+                            </div>
+                        </div>
+                        <div class="p-4 pt-2">
+                            ${footerHtml}
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        // 9. MODALE DE DÉTAIL D'UN FILM
+        function openDetailModal(index) {
+            const movie = appState.movies[index];
+            if (!movie) return;
+
+            document.getElementById('detail-title').textContent = movie.title;
+            document.getElementById('detail-meta').textContent = `${movie.year || 'Année inconnue'}${movie.rating ? ` • ★ ${movie.rating}/10 TMDB` : ''}`;
+            document.getElementById('detail-overview').textContent = movie.overview || 'Aucun synopsis disponible pour ce titre.';
+
+            const posterBox = document.getElementById('detail-poster');
+            if (movie.posterUrl) {
+                posterBox.innerHTML = `<img src="${movie.posterUrl}" alt="${escapeHtml(movie.title)}" class="w-full h-full object-cover min-h-[260px]" onerror="this.parentElement.innerHTML='<div class=\\'p-6 text-center text-white font-bold\\'>${escapeHtml(movie.title)}</div>'">`;
+            } else {
+                posterBox.innerHTML = `<div class="w-full h-full min-h-[220px] bg-gradient-to-br ${movie.gradient} p-6 flex items-center justify-center text-center text-white font-extrabold">${escapeHtml(movie.title)}</div>`;
+            }
+
+            const provBox = document.getElementById('detail-providers');
+            if (movie.platforms.length > 0) {
+                const badges = movie.platforms.map(pId => {
+                    const p = ALLOWED_PLATFORMS.find(ap => ap.id === pId) || { label: pId, color: '#334155' };
+                    return `<span style="background-color: ${p.color}; border-color: ${p.border || 'transparent'}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white border">▶ ${p.label}</span>`;
+                }).join('');
+                provBox.innerHTML = `<p class="text-xs font-semibold text-lb-green mb-2">Disponible en abonnement en France :</p><div class="flex flex-wrap gap-2">${badges}</div>`;
+            } else {
+                provBox.innerHTML = `<p class="text-xs text-lb-orange font-semibold">● Actuellement indisponible en abonnement en France (hors VOD).</p>`;
+            }
+
+            const q = encodeURIComponent(`${movie.title} ${movie.year || ''}`.trim());
+            const lbLink = movie.letterboxdUri || `https://letterboxd.com/search/${q}/`;
+            const jwLink = `https://www.justwatch.com/fr/recherche?q=${q}`;
+
+            document.getElementById('detail-links').innerHTML = `
+                <a href="${lbLink}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-lb-bg hover:bg-lb-surfaceHover text-white border border-lb-border transition">
+                    Voir sur Letterboxd ↗
+                </a>
+                <a href="${jwLink}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-lb-bg hover:bg-lb-surfaceHover text-white border border-lb-border transition">
+                    Vérifier sur JustWatch FR ↗
+                </a>
+            `;
+
+            const modal = document.getElementById('detail-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeDetailModal() {
+            const modal = document.getElementById('detail-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // 10. EXPORT JSON COMPATIBLE AVEC LE SCRIPT PYTHON
+        function exportNotifiedJson() {
+            const available = appState.movies.filter(m => m.platforms.length > 0);
+            const data = {};
+            available.forEach(m => {
+                data[`${m.title}_${m.year}`] = m.platforms;
+            });
+
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'notified_movies.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(`Fichier notified_movies.json téléchargé (${available.length} films).`, 'success');
+        }
+
+        // 11. UTILITAIRES (ÉCHAPPEMENT HTML & TOASTS)
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function showToast(message, type = 'info') {
+            const box = document.getElementById('toast-box');
+            const el = document.createElement('div');
+            const colorMap = {
+                success: 'border-lb-green/60 text-white',
+                error: 'border-red-500/60 text-white',
+                info: 'border-lb-blue/60 text-white'
+            };
+            el.className = `pointer-events-auto bg-lb-surface border ${colorMap[type] || colorMap.info} px-4 py-3 rounded-xl shadow-2xl text-xs sm:text-sm font-medium flex items-center justify-between gap-3`;
+            el.innerHTML = `
+                <span>${escapeHtml(message)}</span>
+                <button onclick="this.parentElement.remove()" class="text-lb-text hover:text-white font-bold cursor-pointer">✕</button>
+            `;
+            box.appendChild(el);
+            setTimeout(() => {
+                if (el.parentElement) el.remove();
+            }, 4500);
+        }
+    </script>
+</body>
+</html>
