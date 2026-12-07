@@ -17,9 +17,19 @@ EMAIL_RECEIVER = os.getenv("EMAIL_RECEIVER")
 WATCHLIST_FILE = "watchlist.csv"
 HISTORY_FILE = "notified_movies.json"
 
-# Optionnel : ajoute tes abonnements entre guillemets si tu veux filtrer
-# Exemple : MY_SUBSCRIPTIONS = ["Netflix", "Amazon Prime Video", "Disney Plus"]
-MY_SUBSCRIPTIONS = []
+# Liste des plateformes françaises autorisées (tu peux supprimer les lignes des plateformes que tu n'as pas)
+MY_SUBSCRIPTIONS = [
+    "Netflix",
+    "Amazon Prime Video",
+    "Disney Plus",
+    "Canal+",
+    "Max",
+    "Arte",
+    "France TV",
+    "Paramount Plus",
+    "Apple TV Plus",
+    "Ciné+ OCS",
+]
 
 
 def load_history():
